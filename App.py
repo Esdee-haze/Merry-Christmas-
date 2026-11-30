@@ -1,8 +1,27 @@
-import time
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Typing Game</title>
+<style>
+  body { font-family: monospace; background: #111; color: #eee; max-width: 700px; margin: 60px auto; padding: 0 20px; }
+  #target { font-size: 1.3em; margin: 20px 0; min-height: 3em; }
+  input { width: 100%; font-size: 1.1em; padding: 10px; background: #222; color: #eee; border: 1px solid #555; box-sizing: border-box; }
+  button { margin-top: 15px; padding: 10px 20px; font-size: 1em; cursor: pointer; }
+  #result { margin-top: 20px; color: #9f9; }
+</style>
+</head>
+<body>
+<h1>Typing Game</h1>
+<div id="target"></div>
+<input id="typed" placeholder="Type the line here, then press Enter" autocomplete="off">
+<div id="result"></div>
+<button id="restart" style="display:none" onclick="start()">Play again</button>
 
-# Put your lines here, one string per line
-lines = [
-    "To the tempo of your uptight
+<script>
+// Put your own lines here, one string per line
+const lines = [
+  "To the tempo of your uptight
 Is the flicker of a street light
 You know this moment don't ya
 
@@ -65,30 +84,61 @@ Please don't call me
 Please don't call me
 Please don't call me
 Please don't call me",
-    
-]
+];
 
-total_mistakes = 0
-total_time = 0.0
+let index, mistakes, startTime, totalTime, totalMistakes;
+const target = document.getElementById("target");
+const input = document.getElementById("typed");
+const result = document.getElementById("result");
+const restart = document.getElementById("restart");
 
-for line in lines:
-    print("\n" + line)
-    start = time.time()
-    typed = input("> ")
-    total_time += time.time() - start
+function start() {
+  index = 0;
+  mistakes = 0;
+  totalMistakes = 0;
+  totalTime = 0;
+  restart.style.display = "none";
+  result.textContent = "";
+  input.disabled = false;
+  input.value = "";
+  input.focus();
+  showLine();
+}
 
-    mistakes = sum(1 for a, b in zip(line, typed) if a != b)
-    mistakes += abs(len(line) - len(typed))
-    total_mistakes += mistakes
+function showLine() {
+  target.textContent = lines[index];
+  input.value = "";
+  startTime = Date.now();
+}
 
-    if mistakes == 0:
-        print("Perfect!")
-    else:
-        print(f"Mistakes on this line: {mistakes}")
+input.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  const line = lines[index];
+  const typed = input.value;
 
-words = sum(len(line.split()) for line in lines)
-wpm = (words / total_time) * 60 if total_time else 0
+  totalTime += (Date.now() - startTime) / 1000;
 
-print(f"\nTotal time: {total_time:.1f} seconds")
-print(f"Speed: {wpm:.0f} words per minute")
-print(f"Total mistakes: {total_mistakes}")
+  let errors = 0;
+  for (let i = 0; i < Math.max(line.length, typed.length); i++) {
+    if (line[i] !== typed[i]) errors++;
+  }
+  totalMistakes += errors;
+  result.textContent = errors === 0 ? "Perfect!" : `Mistakes on this line: ${errors}`;
+
+  index++;
+  if (index < lines.length) {
+    setTimeout(() => { result.textContent = ""; showLine(); }, 800);
+  } else {
+    const words = lines.join(" ").split(/\s+/).length;
+    const wpm = totalTime ? Math.round((words / totalTime) * 60) : 0;
+    target.textContent = "Done!";
+    input.disabled = true;
+    result.textContent = `Time: ${totalTime.toFixed(1)}s | Speed: ${wpm} WPM | Total mistakes: ${totalMistakes}`;
+    restart.style.display = "inline-block";
+  }
+});
+
+start();
+</script>
+</body>
+</html>
