@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Type Along</title>
+<style>
+:root { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); color-scheme: dark; --bg:#000000; --fg:#ffffff; --muted:#ffffff; --ok:#ffffff; --bad:#ffffff; --line:#555555; }
+body { margin:0; background:var(--bg); color:var(--fg); font-family: system-ui, sans-serif; padding:16px; max-width:720px; margin-inline:auto; }
+h1 { font-size:1.2rem; margin:0 0 12px; }
+label { font-size:.85rem; color:var(--muted); display:block; margin-bottom:4px; }
+#ref-input { width:100%; height:120px; font:inherit; font-size:.95rem; padding:8px; background:transparent; color:var(--fg); border:1px solid var(--line); border-radius:8px; box-sizing:border-box; }
+button { margin-top:8px; padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--fg); font:inherit; }
+.stage { position:relative; margin-top:16px; }
+.layer { font-family: ui-monospace, Menlo, monospace; font-size:1.05rem; line-height:1.6; padding:12px; white-space:pre-wrap; word-wrap:break-word; box-sizing:border-box; width:100%; border:1px solid var(--line); border-radius:8px; min-height:220px; margin:0; }
+#mirror { position:absolute; inset:0; color:transparent; pointer-events:none; }
+#mirror .ok { color:var(--ok); }
+#mirror .bad { color:var(--bad); }
+#mirror .todo { color:var(--muted); opacity:.45; }
+#typer { position:relative; width:100%; background:transparent; color:transparent; caret-color:var(--fg); border:none; outline:none; resize:none; }
+#stats { font-size:.85rem; color:var(--muted); margin-top:8px; }
+</style>
+</head>
+<body>
+<h1>Type Along</h1>
+<label for="ref-input">Paste the text you're typing along to:</label>
+<textarea id="ref-input" placeholder="Paste text here…"></textarea>
+<button id="start">Start</button>
+
+<div class="stage" id="stage" hidden>
+  <div class="layer" id="mirror" aria-hidden="true"></div>
+  <textarea id="typer" class="layer" spellcheck="false" autocapitalize="off"></textarea>
+</div>
+<div id="stats"></div>
+
+<script>
+// ===== PASTE YOUR TEXT BETWEEN THE BACKTICKS BELOW =====
+const PRELOADED_TEXT = `
+
+`;
+// ========================================================
+
+const refInput = document.getElementById('ref-input');
+if (PRELOADED_TEXT.trim()) refInput.value = PRELOADED_TEXT.replace(/^\n/, '').replace(/\n$/, '');
+const stage = document.getElementById('stage');
+const mirror = document.getElementById('mirror');
+const typer = document.getElementById('typer');
+const stats = document.getElementById('stats');
+let ref = '';
+
+function render() {
+  const typed = typer.value;
+  let html = '', ok = 0, bad = 0;
+  for (let i = 0; i < ref.length; i++) {
+    const ch = ref[i] === '\n' ? '\n' : ref[i];
+    const esc = ch === '<' ? '&lt;' : ch === '&' ? '&amp;' : ch;
+    if (i >= typed.length) { html += `<span class="todo">${esc}</span>`; }
+    else if (typed[i] === ref[i]) { ok++; html += `<span class="ok">${esc}</span>`; }
+    else { bad++; html += `<span class="bad">${esc}</span>`; }
+  }
+  mirror.innerHTML = html;
+  typer.style.height = mirror.offsetHeight + 'px';
+  const pct = ref.length ? Math.round((ok / ref.length) * 100) : 0;
+  stats.textContent = `${ok} correct · ${bad} wrong · ${pct}% of text`;
+}
+
+document.getElementById('start').onclick = () => {
+  ref = refInput.value.replace(/\r/g, '');
+  if (!ref.trim()) return;
+  stage.hidden = false;
+  typer.value = '';
+  render();
+  typer.focus();
+};
+typer.addEventListener('input', render);
+window.addEventListener('resize', render);
+</script>
+</body>
+</html>
